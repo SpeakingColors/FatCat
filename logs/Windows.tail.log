@@ -1,14 +1,14 @@
 -- Building for: Visual Studio 18 2026
--- The C compiler identification is MSVC 19.51.36260.0
--- The CXX compiler identification is MSVC 19.51.36260.0
+-- The C compiler identification is MSVC 19.52.37032.0
+-- The CXX compiler identification is MSVC 19.52.37032.0
 -- Detecting C compiler ABI info
 -- Detecting C compiler ABI info - done
--- Check for working C compiler: C:/Program Files/Microsoft Visual Studio/18/Enterprise/VC/Tools/MSVC/14.51.36231/bin/Hostx64/x64/cl.exe - skipped
+-- Check for working C compiler: C:/Program Files/Microsoft Visual Studio/18/Enterprise/VC/Tools/MSVC/14.52.37025/bin/Hostx64/x64/cl.exe - skipped
 -- Detecting C compile features
 -- Detecting C compile features - done
 -- Detecting CXX compiler ABI info
 -- Detecting CXX compiler ABI info - done
--- Check for working CXX compiler: C:/Program Files/Microsoft Visual Studio/18/Enterprise/VC/Tools/MSVC/14.51.36231/bin/Hostx64/x64/cl.exe - skipped
+-- Check for working CXX compiler: C:/Program Files/Microsoft Visual Studio/18/Enterprise/VC/Tools/MSVC/14.52.37025/bin/Hostx64/x64/cl.exe - skipped
 -- Detecting CXX compile features
 -- Detecting CXX compile features - done
 -- Configuring juceaide
@@ -25,7 +25,7 @@ Call Stack (most recent call first):
   CMakeLists.txt:11 (juce_add_plugin)
 
 
--- Configuring done (108.7s)
+-- Configuring done (132.2s)
 -- Generating done (0.1s)
 CMake Warning (unused-cli):
   Manually-specified variables were not used by the project:
@@ -34,7 +34,7 @@ CMake Warning (unused-cli):
 
 
 -- Build files have been written to: D:/a/FatCat/FatCat/build
-MSBuild version 18.11.1-1.26513.3+940033be3 for .NET Framework
+MSBuild version 18.13.1-1.26561.2+ed0dd0e9b for .NET Framework
 
   Checking File Globs
   1>Checking Build System
@@ -42,16 +42,16 @@ MSBuild version 18.11.1-1.26513.3+940033be3 for .NET Framework
   Building Custom Rule D:/a/FatCat/FatCat/CMakeLists.txt
   Building VST3 manifest helper for FatCat
   FatCat_rc_lib.vcxproj -> D:\a\FatCat\FatCat\build\FatCat_rc_lib.dir\Release\FatCat_rc_lib.lib
-  -- The CXX compiler identification is MSVC 19.51.36260.0
+  -- The CXX compiler identification is MSVC 19.52.37032.0
   -- Detecting CXX compiler ABI info
   -- Detecting CXX compiler ABI info - done
-  -- Check for working CXX compiler: C:/Program Files/Microsoft Visual Studio/18/Enterprise/VC/Tools/MSVC/14.51.36231/bin/Hostx64/x64/cl.exe - skipped
+  -- Check for working CXX compiler: C:/Program Files/Microsoft Visual Studio/18/Enterprise/VC/Tools/MSVC/14.52.37025/bin/Hostx64/x64/cl.exe - skipped
   -- Detecting CXX compile features
   -- Detecting CXX compile features - done
-  -- Configuring done (1.6s)
+  -- Configuring done (1.7s)
   -- Generating done (0.0s)
   -- Build files have been written to: D:/a/FatCat/FatCat/build/vst3_helpers/FatCat
-  MSBuild version 18.11.1-1.26513.3+940033be3 for .NET Framework
+  MSBuild version 18.13.1-1.26561.2+ed0dd0e9b for .NET Framework
   
     1>Checking Build System
     Building Custom Rule D:/a/FatCat/FatCat/build/_deps/juce-src/extras/Build/CMake/juce_vst3_helper/CMakeLists.txt
@@ -110,8 +110,8 @@ D:\a\FatCat\FatCat\src\common\FxEditor.cpp(257,37): warning C4996: 'getenv': Thi
   juce_audio_plugin_client_ARA.cpp
   juce_audio_plugin_client_LV2.cpp
   juce_audio_plugin_client_Standalone.cpp
-  juce_audio_plugin_client_Unity.cpp
   juce_audio_plugin_client_VST2.cpp
+  juce_audio_plugin_client_Unity.cpp
   juce_audio_plugin_client_VST3.cpp
      Creating library D:/a/FatCat/FatCat/build/FatCat_artefacts/Release/VST3/Fat Cat.lib and object D:/a/FatCat/FatCat/build/FatCat_artefacts/Release/VST3/Fat Cat.exp
   FatCat_VST3.vcxproj -> D:\a\FatCat\FatCat\build\FatCat_artefacts\Release\VST3\Fat Cat.vst3\Contents\x86_64-win\Fat Cat.vst3
