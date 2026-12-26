@@ -50,9 +50,11 @@ jobs:
       - name: Stage files
         run: |
           mkdir -p stage/vst3
-          v=$(find build -type d -name "*.vst3" | head -1); echo "VST3: $v"
+          # MSBuild also makes an empty Debug folder of the same name: take the Release one and make sure the plugin itself is in it
+          v=$(ls -d build/*_artefacts/Release/VST3/"$PRODUCT.vst3"); echo "VST3: $v"
           cp -r "$v"/. "stage/vst3/"
-          exe=$(find build -name "*.exe" -path "*Standalone*" | head -1); echo "EXE: $exe"
+          f="stage/vst3/Contents/x86_64-win/$PRODUCT.vst3"; [ -f "$f" ] && [ "$(stat -c %s "$f")" -gt 1000000 ] || { echo "::error::the plugin file is missing from the installer folder"; exit 1; }
+          exe=$(ls build/*_artefacts/Release/Standalone/*.exe | head -1); echo "EXE: $exe"
           cp "$exe" "stage/$PRODUCT.exe"
           cp manual/*.pdf "stage/$NAME-manual.pdf"
       - name: Installer (Inno Setup)
@@ -61,6 +63,17 @@ jobs:
           iscc="/c/Program Files (x86)/Inno Setup 6/ISCC.exe"
           [ -f "$iscc" ] || { choco install innosetup -y --no-progress; }
           "$iscc" "//DName=$NAME" "//DProduct=$PRODUCT" "//DVersion=$ver" packaging/windows.iss
+      - name: Install it and load the installed plugin
+        timeout-minutes: 15
+        run: |
+          MSYS2_ARG_CONV_EXCL='*' "Output/$NAME-Setup.exe" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
+          p="/c/Program Files/Common Files/VST3/$PRODUCT.vst3"; find "$p" -type f
+          [ -f "$p/Contents/x86_64-win/$PRODUCT.vst3" ] || { echo "::error::the installer did not install the plugin"; exit 1; }
+          curl -fsSL -o pv.zip https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_Windows.zip
+          echo "c08e61ce3b96db41636f8ec7e76f4c7e2c13ebdac7fa1b5a1f52b4f32ec715ab  pv.zip" | sha256sum -c -
+          7z x -y pv.zip > /dev/null
+          set +e; ./pluginval.exe --strictness-level 5 --validate-in-process --skip-gui-tests --timeout-ms 120000 --validate "C:\\Program Files\\Common Files\\VST3\\$PRODUCT.vst3" 2>&1 | tee pv.log; code=${PIPESTATUS[0]}
+          tail -n 4 pv.log | while IFS= read -r l; do echo "::notice::${l:0:300}"; done; exit "$code"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: windows
@@ -84,7 +97,7 @@ jobs:
         run: |
           ver="${TAGIN:-$GITHUB_REF_NAME}"; ver="${ver#v}"; echo "$ver" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || ver=0.0.1
           id="io.github.speakingcolors.$(echo "$NAME" | tr 'A-Z' 'a-z')"
-          v=$(find build -type d -name "*.vst3" | head -1); a=$(find build -type d -name "*.app" | head -1)
+          v=$(ls -d build/*_artefacts/Release/VST3/"$PRODUCT.vst3"); a=$(ls -d build/*_artefacts/Release/Standalone/*.app | head -1)
           echo "VST3: $v  APP: $a"
           mkdir -p root/vst3 root/app root/doc
           cp -R "$v" root/vst3/; cp -R "$a" root/app/; cp manual/*.pdf "root/doc/$NAME-manual.pdf"
@@ -96,7 +109,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: macos
-          path: "*.pkg"
+          path: "${{ env.NAME }}-macOS.pkg"
 
   linux-native:
     runs-on: ubuntu-24.04
