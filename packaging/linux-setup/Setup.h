@@ -46,6 +46,9 @@ struct Setup
     static File dataHome() { return xdg("XDG_DATA_HOME", ".local/share"); }
     static File vst3Dir() { return home().getChildFile(".vst3"); }
     File bundle() const { return vst3Dir().getChildFile(name() + ".vst3"); }
+    /** Other plugins that belong to the product, "vst3/Name FX.vst3" or "clap/Name.clap", and where each one goes. */
+    StringArray also() const { StringArray l; if (auto* a = info["also"].getArray()) for (auto& v : *a) if (! v.toString().contains("..")) l.add(v.toString()); return l; }
+    static File alsoFile(const String& a) { return home().getChildFile(a.startsWith("clap/") ? ".clap" : ".vst3").getChildFile(a.fromFirstOccurrenceOf("/", false, false)); }
     File appDir() const { return dataHome().getChildFile("Studio 87").getChildFile(name()); }
     File app() const { return appDir().getChildFile(name()); }
     File manual() const { return appDir().getChildFile(name() + " manual.pdf"); }
@@ -122,6 +125,16 @@ struct Setup
         if (bundle().exists() && ! bundle().moveFileTo(old)) { tmp.deleteRecursively(); return juce::Result::fail("cannot replace " + bundle().getFullPathName()); }
         if (! tmp.moveFileTo(bundle())) { old.moveFileTo(bundle()); tmp.deleteRecursively(); return juce::Result::fail("cannot write " + bundle().getFullPathName()); }
         old.deleteRecursively();
+        for (auto& a : also())
+        {
+            const auto to = alsoFile(a); to.deleteRecursively(); const String p = "also/" + a;
+            for (int i = 0; i < zip->getNumEntries(); ++i)
+            {
+                const auto e = zip->getEntry(i)->filename; if (e.endsWithChar('/') || e.contains("..") || ! (e == p || e.startsWith(p + "/"))) continue;
+                const auto r = write(e, e == p ? to : to.getChildFile(e.substring(p.length() + 1)), e.endsWith(".so") || e.endsWith(".clap")); if (r.failed()) return r;
+            }
+            if (! to.exists()) return juce::Result::fail("this installer is damaged (" + a + "), please download it again");
+        }
         if (auto* r = info["replaces"].getArray()) for (auto& v : *r) if (v.toString().endsWith(".vst3")) vst3Dir().getChildFile(File::createLegalFileName(v.toString())).deleteRecursively();
 
         step("Adding it to your application menu");
@@ -163,6 +176,7 @@ struct Setup
     juce::Result remove(bool alsoPresets)
     {
         step("Removing " + name()); bool ok = bundle().deleteRecursively();
+        for (auto& a : also()) ok = alsoFile(a).deleteRecursively() && ok;
         if (flatpakExtensionInstalled()) { int code; const auto out = run({ "flatpak", "uninstall", "--user", "-y", "--noninteractive", extId() }, code); if (code != 0) return juce::Result::fail(out.trim().getLastCharacters(200)); }
         ok = desktop().deleteFile() && ok; ok = icon().deleteFile() && ok; ok = appDir().deleteRecursively() && ok;
         home().getChildFile(".config/" + name() + ".settings").deleteFile();      // audio device choice of the standalone app
