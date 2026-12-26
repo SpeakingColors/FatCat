@@ -68,7 +68,7 @@ jobs:
 
   macos:
     needs: manual
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
@@ -110,6 +110,14 @@ jobs:
           cmake --build build --parallel 4
           v=$(find build -type d -name "*.vst3" | head -1); echo "VST3: $v"
           mkdir -p out && tar -C "$(dirname "$v")" -czf "out/$NAME-linux-vst3.tar.gz" "$(basename "$v")"
+          mkdir -p app && cp "$(find build -path '*Standalone*' -type f -name "$PRODUCT" | head -1)" app/app
+          cmake -S packaging/linux-setup -B build-setup -DCMAKE_BUILD_TYPE=Release -DFETCHCONTENT_SOURCE_DIR_JUCE="$PWD/build/_deps/juce-src"
+          cmake --build build-setup --parallel 4
+          cp build-setup/S87Setup_artefacts/Release/S87Setup app/stub
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: linux-setup-parts
+          path: "app/*"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: linux-native
@@ -148,12 +156,36 @@ jobs:
           name: flatpak-${{ matrix.runtime }}
           path: "out/*"
 
+  linux-setup:      # the file Linux users double click: window, plugin, app, manual and Flatpak extension in one
+    needs: [manual, linux-native, linux-flatpak]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: { path: parts }
+      - name: Build
+        run: |
+          ver="${TAGIN:-$GITHUB_REF_NAME}"; ver="${ver#v}"; echo "$ver" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || ver=$(sed -nE 's/^project\([A-Za-z0-9_]+ VERSION ([0-9.]+).*/\1/p' CMakeLists.txt)
+          mkdir -p v out; tar -C v -xzf parts/linux-native/*.tar.gz
+          python3 tools/make_linux_setup.py parts/linux-setup-parts/stub "out/$NAME-Setup" --name "$PRODUCT" --version "$ver" --comment "Saturation and weight" \
+            --vst3 v/*.vst3 --app parts/linux-setup-parts/app --manual parts/manual/*.pdf --icon packaging/icon/fatcat-256.png \
+            --flatpak parts/flatpak-25.08/*.flatpak --flatpak-id "org.freedesktop.LinuxAudio.Plugins.$NAME" --flatpak-runtime 25.08
+      - name: Install, update and remove on Fedora (what Bazzite is built on), and a double click in KDE
+        run: docker run --rm -v "$PWD:/w:ro" -e NAME -e PRODUCT fedora:latest sh /w/packaging/linux-setup/check-fedora.sh
+      - name: With the real Flatpak versions of Bitwig and Reaper
+        if: ${{ !cancelled() }}
+        run: bash packaging/linux-setup/check-flatpak-daws.sh "out/$NAME-Setup" "$PRODUCT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: linux-setup
+          path: "out/*"
+
   package:
     permissions:
       contents: write
       id-token: write
       attestations: write
-    needs: [manual, windows, macos, linux-native, linux-flatpak]
+    needs: [manual, windows, macos, linux-native, linux-flatpak, linux-setup]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -164,7 +196,8 @@ jobs:
           tag="$GITHUB_REF_NAME"; if [ "$GITHUB_REF_TYPE" != "tag" ]; then tag="${TAGIN:-dev}"; fi
           d="$NAME-$tag"; mkdir -p "$d/windows" "$d/macos" "$d/linux"
           cp parts/windows/*.exe "$d/windows/"; cp parts/macos/*.pkg "$d/macos/"
-          cp parts/linux-native/* parts/flatpak-*/* "$d/linux/"
+          cp parts/linux-native/* parts/flatpak-*/* parts/linux-setup/* "$d/linux/"
+          chmod +x "$d/linux/$NAME-Setup"      # artifacts lose this; zip keeps it, and so does extracting on Linux
           cp parts/manual/*.pdf "$d/"; cp LICENSE "$d/"
           sed -e "s/Fat Cat/$PRODUCT/g" -e "s/FatCat/$NAME/g" packaging/INSTALL.txt > "$d/INSTALL.txt"
           (cd "$d" && find . -type f ! -name SHA256SUMS | sort | xargs sha256sum > SHA256SUMS)
@@ -187,5 +220,5 @@ jobs:
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$ZIP" --clobber
           else
-            gh release create "$TAG" "$ZIP" --target "$GITHUB_SHA" --prerelease --title "$PRODUCT $TAG (test build)" --notes "Test build, not tuned by ear yet. Free and open source ($PRODUCT). One zip: installers for Windows (.exe), macOS (.pkg), Linux (Flatpak extensions and a plain .vst3), the PDF manual and INSTALL.txt. Everything works offline. SHA-256 sums are inside the zip."
+            gh release create "$TAG" "$ZIP" --target "$GITHUB_SHA" --prerelease --title "$PRODUCT $TAG (test build)" --notes "Test build, not tuned by ear yet. Free and open source ($PRODUCT). One zip: installers for Windows (.exe), macOS (.pkg), Linux ($NAME-Setup, double click it), the PDF manual and INSTALL.txt. Everything works offline. SHA-256 sums are inside the zip."
           fi

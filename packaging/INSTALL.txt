@@ -12,16 +12,15 @@ macOS
   The installer is not notarized: if macOS blocks it, open System Settings > Privacy & Security and choose "Open Anyway".
   Uninstall: delete "Fat Cat.vst3" from /Library/Audio/Plug-Ins/VST3 and the app from /Applications.
 
-Linux, DAW installed as a Flatpak (for example Bitwig, Reaper or Ardour from Flathub)
-  1. Your DAW should use the org.freedesktop.Platform 25.08 runtime (check with: flatpak info <DAW id>, Runtime line).
-  2. Install the file from the linux folder:
-       flatpak install --user linux/FatCat-flatpak-25.08.flatpak
-     (older runtimes are end-of-life and have no matching plugin extension base on Flathub; use the plain .vst3 below instead)
-  3. Restart the DAW and rescan plugins.
-
-Linux, DAW installed natively
-  Extract linux/FatCat-linux-vst3.tar.gz into ~/.vst3  (create the folder if needed), then rescan plugins.
-  Uninstall: delete "Fat Cat.vst3" from ~/.vst3.
+Linux
+  Extract this zip, open the linux folder and double click FatCat-Setup, then click Install.
+  It puts the VST3 where your DAW looks for it (also for a DAW installed as a Flatpak, like Bitwig on Bazzite),
+  adds the app to your application menu and needs no password and no internet.
+  If your file manager asks whether to run it, say yes (KDE: "Execute" or "Continue").
+  Update: double click the newer FatCat-Setup. Or use Studio 87 Gear Updater, which does it for you.
+  Remove: open FatCat-Setup again and click Remove, or right click Fat Cat in the application menu > Remove Fat Cat.
+  The two other files in the linux folder are for Studio 87 Gear Updater and for people who prefer to install by hand:
+  FatCat-linux-vst3.tar.gz (goes in ~/.vst3) and FatCat-flatpak-25.08.flatpak (flatpak install --user FILE).
 
 Manual: FatCat-manual.pdf (every control plus recommendations).
 Checksums: SHA256SUMS.
