@@ -1,6 +1,7 @@
 #pragma once
 #include <juce_gui_basics/juce_gui_basics.h>
 #include <catui/CatLookAndFeel.h>
+#include "Theme.h"
 
 // Small drawing helpers shared by every cat FX: axes with real units and level meters with dB scales.
 namespace catfx::viz
@@ -8,7 +9,7 @@ namespace catfx::viz
 inline juce::Colour bg()    { return juce::Colour(0xff06080a); }
 inline juce::Colour grid()  { return juce::Colour(0xff1b2523); }
 inline juce::Colour dim()   { return catui::Colours::dim(); }
-inline juce::Colour accent(){ return catui::Colours::accent(); }
+inline juce::Colour accent(){ return juce::Colour(0xffFFD100); }
 inline juce::Colour green() { return catui::SodaPop::mint(); }
 inline juce::Colour blue()  { return catui::SodaPop::popSky(); }
 inline juce::Colour red()   { return catui::SodaPop::hotPink(); }
@@ -19,7 +20,7 @@ inline float freqToX(float hz, juce::Rectangle<float> r, float fmin = 20.f, floa
 
 inline void freqAxis(juce::Graphics& g, juce::Rectangle<float> r, float fmin = 20.f, float fmax = 20000.f)
 {
-    g.setFont(juce::FontOptions(10.f));
+    g.setFont(theme::mono(10.f));
     for (float hz : { 50.f, 100.f, 500.f, 1000.f, 5000.f, 10000.f })
     {
         if (hz < fmin || hz > fmax) continue;
@@ -33,7 +34,7 @@ inline void freqAxis(juce::Graphics& g, juce::Rectangle<float> r, float fmin = 2
 // labels on the left edge: value -> y through lo..hi mapping (hi at top)
 inline void dbAxis(juce::Graphics& g, juce::Rectangle<float> r, float lo, float hi, float step, bool zeroBold = true)
 {
-    g.setFont(juce::FontOptions(10.f));
+    g.setFont(theme::mono(10.f));
     for (float v = std::ceil(lo / step) * step; v <= hi + 0.01f; v += step)
     {
         const float y = r.getBottom() - (v - lo) / (hi - lo) * r.getHeight();
@@ -49,18 +50,23 @@ inline void dbAxis(juce::Graphics& g, juce::Rectangle<float> r, float lo, float 
 inline void meter(juce::Graphics& g, juce::Rectangle<float> r, float lin, const juce::String& label, float minDb = -60.f, bool gainReduction = false)
 {
     const float db = juce::Decibels::gainToDecibels(lin, minDb - 20.f);
-    const auto lc = label.startsWith("OUT") ? green() : blue();
-    g.setColour(lc); g.setFont(juce::FontOptions(11.f));
+    const auto lc = label.startsWith("OUT") ? juce::Colour(0xffCD92FE) : blue();
+    g.setColour(lc); g.setFont(theme::font(11.f));
     g.drawText(label, r.withHeight(12.f).toNearestInt(), juce::Justification::centred);
-    g.setColour(juce::Colours::white); g.setFont(juce::FontOptions(11.f, juce::Font::bold));
+    g.setColour(juce::Colours::white); g.setFont(theme::mono(11.f));
     g.drawText(db <= minDb ? "-inf" : juce::String(db, 1), r.withY(r.getY() + 12.f).withHeight(12.f).toNearestInt(), juce::Justification::centred);
     auto bar = r.withTrimmedTop(26.f).withTrimmedBottom(2.f);
     auto track = bar.withWidth(12.f).withCentre({ bar.getCentreX() - 10.f, bar.getCentreY() });
     g.setColour(bg().brighter(0.08f)); g.fillRect(track);
     const float t = juce::jlimit(0.f, 1.f, (db - minDb) / (0.f - minDb));
     auto fill = track.withTop(track.getBottom() - track.getHeight() * t);
-    g.setColour(db > -3.f ? red() : db > -12.f ? accent() : green()); g.fillRect(fill);
-    g.setFont(juce::FontOptions(9.f));
+    {   // the suite's meter colours at fixed levels: blue up to -12 dB, purple up to 0, pink at 0
+        const auto yOf = [&](float d) { return track.getBottom() - track.getHeight() * juce::jlimit(0.f, 1.f, (d - minDb) / (0.f - minDb)); };
+        g.setColour(blue()); g.fillRect(fill);
+        if (db > -12.f) { g.setColour(juce::Colour(0xffA43DFF)); g.fillRect(fill.withBottom(yOf(-12.f))); }
+        if (db >= -0.05f) { g.setColour(red()); g.fillRect(track.withHeight(4.f)); }
+    }
+    g.setFont(theme::mono(9.f));
     for (float tick : { 0.f, -6.f, -12.f, -24.f, -48.f })
     {
         if (tick < minDb) continue;
@@ -74,15 +80,15 @@ inline void meter(juce::Graphics& g, juce::Rectangle<float> r, float lin, const 
 // gain reduction meter: grows downward from 0, scale in dB
 inline void grMeter(juce::Graphics& g, juce::Rectangle<float> r, float grDb, float maxDb = 24.f)
 {
-    g.setColour(red()); g.setFont(juce::FontOptions(11.f));
+    g.setColour(red()); g.setFont(theme::font(11.f));
     g.drawText("GR", r.withHeight(12.f).toNearestInt(), juce::Justification::centred);
-    g.setColour(juce::Colours::white); g.setFont(juce::FontOptions(11.f, juce::Font::bold));
+    g.setColour(juce::Colours::white); g.setFont(theme::mono(11.f));
     g.drawText("-" + juce::String(juce::jlimit(0.f, 99.f, grDb), 1), r.withY(r.getY() + 12.f).withHeight(12.f).toNearestInt(), juce::Justification::centred);
     auto bar = r.withTrimmedTop(26.f).withTrimmedBottom(2.f);
     auto track = bar.withWidth(12.f).withCentre({ bar.getCentreX() - 10.f, bar.getCentreY() });
     g.setColour(bg().brighter(0.08f)); g.fillRect(track);
     g.setColour(red()); g.fillRect(track.withHeight(track.getHeight() * juce::jlimit(0.f, 1.f, grDb / maxDb)));
-    g.setFont(juce::FontOptions(9.f));
+    g.setFont(theme::mono(9.f));
     for (float tick : { 0.f, 3.f, 6.f, 12.f, 24.f })
     {
         if (tick > maxDb) continue;

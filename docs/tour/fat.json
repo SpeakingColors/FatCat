@@ -44,7 +44,7 @@
      "n": 8,
      "kind": "knob",
      "name": "Transistor",
-     "tip": "Transistor: asymmetric soft clip with even harmonics, warm and thick, not buzzy. Adds on top of Drive in Shipped, and is the middle stage of the PurrOne stack.",
+     "tip": "Transistor: asymmetric soft clip with even harmonics, warm and thick, not buzzy. Adds on top of Drive in Plain, and is the middle stage of the PurrOne stack.",
      "value": "0 %",
      "box": {
       "x": 246,
@@ -57,7 +57,7 @@
      "n": 9,
      "kind": "knob",
      "name": "Grit",
-     "tip": "Grit: lopsided fuzz-style clip, above 80 % it adds a smooth octave-up growl. Adds on top of Drive in Shipped, and is the last stage of the PurrOne stack.",
+     "tip": "Grit: lopsided fuzz-style clip, above 80 % it adds a smooth octave-up growl. Adds on top of Drive in Plain, and is the last stage of the PurrOne stack.",
      "value": "0 %",
      "box": {
       "x": 406,
@@ -70,8 +70,8 @@
      "n": 10,
      "kind": "menu",
      "name": "Drive character",
-     "tip": "Shipped is the plain saturation (Transistor and Grit can be added on top). The PurrOne stack is the three-stage colour shaper from the PurrOne synth: opamp drive, Neve-style transistor and fuzz, nastier above 80 %, smooth (no digital fizz), with a fizz low-pass that closes as it gets nastier.",
-     "value": "Shipped",
+     "tip": "Plain is the clean saturation curve (Transistor and Grit can be added on top). The PurrOne stack is the three-stage colour shaper from the PurrOne synth: opamp drive, Neve-style transistor and fuzz, nastier above 80 %, smooth (no digital fizz), with a fizz low-pass that closes as it gets nastier.",
+     "value": "Plain",
      "box": {
       "x": 86,
       "y": 752,

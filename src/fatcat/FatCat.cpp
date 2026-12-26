@@ -52,7 +52,7 @@ float purrMakeup(float drive, float xs, float fuzz, float ref)
     return juce::jlimit(0.25f, 4.f, m);
 }
 
-// The curve the sound goes through. Shipped: stronger plain saturation, with optional Transistor and Grit stages on top.
+// The curve the sound goes through. Plain: stronger plain saturation, with optional Transistor and Grit stages on top.
 // PurrOne stack: the three stages replace it.
 struct FatShaper
 {
@@ -88,14 +88,14 @@ float softClipHidden(float v)
 FatCat::FatCat()
     : FxBase("Fat Cat",
         { { "drive", "Drive", " %", 0.f, 100.f, 40.f, 0.f, "Drive: how hard the sound is saturated. Even at 0 % a very light touch of warmth stays on by design. Dynamics are kept at any input level. With the PurrOne stack character this is the opamp-style tanh stage; above 80 % it stacks a second stage.", 300.f },
-          { "xs", "Transistor", " %", 0.f, 100.f, 0.f, 0.f, "Transistor: asymmetric soft clip with even harmonics, warm and thick, not buzzy. Adds on top of Drive in Shipped, and is the middle stage of the PurrOne stack.", 200.f },
-          { "grit", "Grit", " %", 0.f, 100.f, 0.f, 0.f, "Grit: lopsided fuzz-style clip, above 80 % it adds a smooth octave-up growl. Adds on top of Drive in Shipped, and is the last stage of the PurrOne stack.", 200.f },
+          { "xs", "Transistor", " %", 0.f, 100.f, 0.f, 0.f, "Transistor: asymmetric soft clip with even harmonics, warm and thick, not buzzy. Adds on top of Drive in Plain, and is the middle stage of the PurrOne stack.", 200.f },
+          { "grit", "Grit", " %", 0.f, 100.f, 0.f, 0.f, "Grit: lopsided fuzz-style clip, above 80 % it adds a smooth octave-up growl. Adds on top of Drive in Plain, and is the last stage of the PurrOne stack.", 200.f },
           { "fuzz", "Fuzz", " %", 0.f, 100.f, 0.f, 0.f, "Fuzz: adds clipped high frequencies (above about 1.5 kHz) for a buzzy, raw top end.", 300.f },
           { "color", "Color", " %", 0.f, 100.f, 0.f, 0.f, "Color: emphasises one band of the sound before it is saturated. Low = bass and warmth, high = bite and air." },
           { "turbo", "Stereo Turbo", " %", 0.f, 100.f, 0.f, 0.f, "Stereo Turbo: delays the right channel by a few milliseconds for width. Check the mix in mono, too much can thin it out." },
           { "mix", "Mix", " %", 0.f, 100.f, 100.f, 0.f, "Mix: blend between the original (dry) and the saturated (wet) sound." },
           { "out", "Output", " dB", -24.f, 12.f, 0.f, 0.f, "Output: final level. Use it to match the loudness of the original when comparing." } },
-        { { "schar", "Drive character", { "Shipped", "PurrOne stack" }, 0, "Shipped is the plain saturation (Transistor and Grit can be added on top). The PurrOne stack is the three-stage colour shaper from the PurrOne synth: opamp drive, Neve-style transistor and fuzz, nastier above 80 %, smooth (no digital fizz), with a fizz low-pass that closes as it gets nastier." } })
+        { { "schar", "Drive character", { "Plain", "PurrOne stack" }, 0, "Plain is the clean saturation curve (Transistor and Grit can be added on top). The PurrOne stack is the three-stage colour shaper from the PurrOne synth: opamp drive, Neve-style transistor and fuzz, nastier above 80 %, smooth (no digital fizz), with a fizz low-pass that closes as it gets nastier." } })
 {
     particles.reserve(400); for (auto& v : ringL) v = 0.f; for (auto& v : ringR) v = 0.f;
     pDrive = apvts.getRawParameterValue("drive"); pXs = apvts.getRawParameterValue("xs"); pGrit = apvts.getRawParameterValue("grit");
@@ -261,7 +261,7 @@ void FatCat::process(juce::AudioBuffer<float>& buf, const juce::AudioBuffer<floa
 void FatCat::paintPanel(int idx, juce::Graphics& g, juce::Rectangle<float> r)
 {
     using namespace catfx::viz;
-    g.setFont(juce::FontOptions(11.f));
+    g.setFont(theme::font(11.f));
     if (idx == 0)       // saturation curve
     {
         FatShaper shape; shape.set(get("drive") * 0.01f, get("xs") * 0.01f, get("grit") * 0.01f, get("schar") > 0.5f); const float gn = shape.base.g;
@@ -274,7 +274,7 @@ void FatCat::paintPanel(int idx, juce::Graphics& g, juce::Rectangle<float> r)
         g.setColour(juce::Colours::white); g.fillEllipse(p.getX() + lv * p.getWidth() - 3.f, p.getBottom() - yy * p.getHeight() - 3.f, 6.f, 6.f);
         g.setColour(green());
         g.drawText("output", (int) r.getX() + 2, (int) r.getY() + 1, 60, 11, juce::Justification::left);
-        g.setColour(accent()); g.drawText(shape.pur ? juce::String("PurrOne: drive + transistor + grit") : "shipped: drive x" + juce::String(gn, 1) + (shape.stage2 ? " + transistor/grit" : ""), (int) r.getRight() - 190, (int) r.getY() + 1, 186, 11, juce::Justification::right);
+        g.setColour(accent()); g.drawText(shape.pur ? juce::String("PurrOne: drive + transistor + grit") : "drive x" + juce::String(gn, 1) + (shape.stage2 ? " + transistor/grit" : ""), (int) r.getRight() - 190, (int) r.getY() + 1, 186, 11, juce::Justification::right);
         g.drawText("level relative to its own peak (dynamics kept)", p.toNearestInt().withY((int) p.getBottom() + 1).withHeight(11), juce::Justification::centred);
     }
     else if (idx == 1)  // tone: colour band and fuzz
@@ -322,7 +322,7 @@ void FatCat::paintPanel(int idx, juce::Graphics& g, juce::Rectangle<float> r)
             g.setColour(blue().interpolatedWith(accent(), juce::jlimit(0.f, 1.f, std::abs(pt.x) * 3.f)).withAlpha(pt.life * 0.8f));
             g.fillEllipse(px - 1.5f, py - 1.5f, 3.f, 3.f);
         }
-        g.setFont(juce::FontOptions(10.f));
+        g.setFont(theme::font(9.5f));
         g.setColour(accent()); g.drawText("side", (int) p.getRight() - 30, (int) cy + 2, 28, 10, juce::Justification::right); g.setColour(accent()); g.drawText("mid", (int) cx + 3, (int) p.getY() + 1, 30, 10, juce::Justification::left);
         g.setColour(blue()); g.drawText("right delay " + juce::String(get("turbo") * 0.01f * 12.f, 1) + " ms", p.toNearestInt().withY((int) p.getBottom() - 12).withHeight(11), juce::Justification::centred);
     }

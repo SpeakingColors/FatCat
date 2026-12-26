@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Publish a pre-release with this tag (for example v0.1.0). Leave empty to only build.'
+        description: 'Publish a release with this tag (for example v0.1.0). Leave empty to only build.'
         required: false
         default: ''
 permissions:
@@ -121,7 +121,7 @@ jobs:
           ver="${TAGIN:-$GITHUB_REF_NAME}"; ver="${ver#v}"; if echo "$ver" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then sed -i.bak -E "s/^(project\([A-Za-z0-9_]+ VERSION )[0-9.]+/\1$ver/" CMakeLists.txt; rm -f CMakeLists.txt.bak; fi
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
           cmake --build build --parallel 4
-          v=$(find build -type d -name "*.vst3" | head -1); echo "VST3: $v"
+          v=$(ls -d build/*_artefacts/Release/VST3/"$PRODUCT.vst3" | head -1); echo "VST3: $v"
           mkdir -p out && tar -C "$(dirname "$v")" -czf "out/$NAME-linux-vst3.tar.gz" "$(basename "$v")"
           mkdir -p app && cp "$(find build -path '*Standalone*' -type f -name "$PRODUCT" | head -1)" app/app
           cmake -S packaging/linux-setup -B build-setup -DCMAKE_BUILD_TYPE=Release -DFETCHCONTENT_SOURCE_DIR_JUCE="$PWD/build/_deps/juce-src"
@@ -211,7 +211,7 @@ jobs:
           cp parts/windows/*.exe "$d/windows/"; cp parts/macos/*.pkg "$d/macos/"
           cp parts/linux-native/* parts/flatpak-*/* parts/linux-setup/* "$d/linux/"
           chmod +x "$d/linux/$NAME-Setup"      # artifacts lose this; zip keeps it, and so does extracting on Linux
-          cp parts/manual/*.pdf "$d/"; cp LICENSE "$d/"
+          cp parts/manual/*.pdf "$d/"; cp LICENSE LOGO.txt "$d/"
           sed -e "s/Fat Cat/$PRODUCT/g" -e "s/FatCat/$NAME/g" packaging/INSTALL.txt > "$d/INSTALL.txt"
           (cd "$d" && find . -type f ! -name SHA256SUMS | sort | xargs sha256sum > SHA256SUMS)
           zip -r "$d.zip" "$d"
@@ -233,5 +233,5 @@ jobs:
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$ZIP" --clobber
           else
-            gh release create "$TAG" "$ZIP" --target "$GITHUB_SHA" --prerelease --title "$PRODUCT $TAG (test build)" --notes "Test build, not tuned by ear yet. Free and open source ($PRODUCT). One zip: installers for Windows (.exe), macOS (.pkg), Linux ($NAME-Setup, double click it), the PDF manual and INSTALL.txt. Everything works offline. SHA-256 sums are inside the zip."
+            gh release create "$TAG" "$ZIP" --target "$GITHUB_SHA" --latest --title "$PRODUCT $TAG" --notes-file release/NOTES.md
           fi

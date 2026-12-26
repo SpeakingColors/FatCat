@@ -1,6 +1,7 @@
 #pragma once
 #include "FxBase.h"
 #include "Viz.h"
+#include "Theme.h"
 #include <catui/CatLookAndFeel.h>
 #include <catui/RenderGate.h>
 
@@ -15,7 +16,7 @@ public:
     {
         g.fillAll(viz::bg());
         proc.paintViz(g, getLocalBounds().toFloat().reduced(6.f));
-        g.setColour(viz::dim()); g.setFont(juce::FontOptions(12.f));
+        g.setColour(viz::dim()); g.setFont(catfx::theme::font(12.f));
         g.drawText(proc.vizCaption(), 8, 3, getWidth() - 16, 14, juce::Justification::left);
         auto meter = [&](float v, int x, juce::Colour c)
         { const float l = juce::jlimit(0.f, 1.f, juce::Decibels::gainToDecibels(v, -60.f) / 60.f + 1.f);
@@ -47,15 +48,16 @@ class FxLaf : public catui::CatLookAndFeel
 {
 public:
     FxLaf();
+    void apply();      // takes the colours of the chosen look
     void drawRotarySlider(juce::Graphics&, int x, int y, int w, int h, float pos, float a0, float a1, juce::Slider&) override;
     void drawButtonBackground(juce::Graphics&, juce::Button&, const juce::Colour&, bool highlighted, bool down) override;
     void drawButtonText(juce::Graphics&, juce::TextButton&, bool highlighted, bool down) override;
     void drawToggleButton(juce::Graphics&, juce::ToggleButton&, bool highlighted, bool down) override;
     void drawComboBox(juce::Graphics&, int w, int h, bool down, int bx, int by, int bw, int bh, juce::ComboBox&) override;
     void positionComboBoxText(juce::ComboBox&, juce::Label&) override;
-    juce::Font getComboBoxFont(juce::ComboBox&) override { return juce::Font(juce::FontOptions(13.f)); }
-    juce::Font getTextButtonFont(juce::TextButton&, int) override { return juce::Font(juce::FontOptions(13.f)); }
-    juce::Font getPopupMenuFont() override { return juce::Font(juce::FontOptions(13.f)); }
+    juce::Font getComboBoxFont(juce::ComboBox&) override { return juce::Font(catfx::theme::font(13.f)); }
+    juce::Font getTextButtonFont(juce::TextButton&, int) override { return juce::Font(catfx::theme::font(13.f)); }
+    juce::Font getPopupMenuFont() override { return juce::Font(catfx::theme::font(13.f)); }
     juce::Font getLabelFont(juce::Label& l) override { return l.getFont(); }
     juce::Label* createSliderTextBox(juce::Slider&) override;
 };
@@ -94,6 +96,7 @@ private:
     struct Panel { juce::String title; std::unique_ptr<catfx::PanelView> view; std::vector<K*> ks; std::vector<C*> cs; float weight = 1.f;
                    std::vector<catfx::SectionPreset> sp; std::unique_ptr<juce::ComboBox> spBox; juce::Rectangle<int> box; };
     void applyTips();
+    void applyLook();
     void applyNasty();
     bool lastNasty = false;
     catfx::FxBase& proc;
@@ -101,7 +104,6 @@ private:
     Content content { *this };
     juce::TextButton prevBtn { "<" }, nextBtn { ">" }, randBtn { "Randomize" }, tipsBtn { "i" }, gearBtn { "" };
     void showSettingsMenu();
-    std::unique_ptr<juce::Drawable> logo;
     juce::ComboBox presetBox;
     catui::RenderGate gate { *this };
     juce::TooltipWindow tooltipWindow { this, 1000 };

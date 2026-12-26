@@ -1,18 +1,19 @@
 #include "FxEditor.h"
-#include <catui/FxLogos.h>
+#include "Theme.h"
+#include "BrandHead.h"
 
 namespace
 {
-const juce::Colour kPlug  { 0xff1c1c4a };
-const juce::Colour kPanel2{ 0xff2C2C62 };
-const juce::Colour kLine  { 0xff33403f };
-const juce::Colour kMuted { 0xff9a9690 };
-const juce::Colour kText  { 0xffe8e6e1 };
-const juce::Colour kAmber { 0xffFFA600 };
+// colours of the chosen look (Theme.h)
+const juce::Colour& kPlug = catfx::theme::now().plug; const juce::Colour& kPanel2 = catfx::theme::now().panel; const juce::Colour& kLine = catfx::theme::now().line;
+const juce::Colour& kMuted = catfx::theme::now().muted; const juce::Colour& kText = catfx::theme::now().text; const juce::Colour& kAmber = catfx::theme::now().accent;
+using catfx::theme::font; using catfx::theme::mono;
 constexpr int kCheek = 22, kPad = 14, kHeader = 42, kDisplay = 194, kKnobRow = 84, kRow = 30;
 }
 
-FxLaf::FxLaf()
+FxLaf::FxLaf() { apply(); }
+
+void FxLaf::apply()
 {
     using juce::Slider; using juce::ComboBox; using juce::PopupMenu; using juce::Label; using juce::TooltipWindow;
     setColour(Label::textColourId, kText);
@@ -36,7 +37,7 @@ juce::Label* FxLaf::createSliderTextBox(juce::Slider& s)
     l->setColour(juce::Label::outlineWhenEditingColourId, kAmber);
     l->setColour(juce::Label::backgroundColourId, juce::Colours::transparentBlack);
     l->setColour(juce::Label::textColourId, kText);
-    l->setFont(juce::Font(juce::FontOptions(13.f)));
+    l->setFont(juce::Font(mono(11.5f)));
     l->setJustificationType(juce::Justification::centred);
     return l;
 }
@@ -108,7 +109,7 @@ void FxLaf::drawToggleButton(juce::Graphics& g, juce::ToggleButton& b, bool hi, 
     if (down) c = c.brighter(0.15f); else if (hi) c = c.brighter(0.08f);
     g.setColour(c); g.fillRoundedRectangle(r, 7.f);
     g.setColour(on ? kAmber : kLine); g.drawRoundedRectangle(r, 7.f, 1.f);
-    g.setColour(on ? juce::Colour(0xff111111) : kText); g.setFont(juce::Font(juce::FontOptions(13.f)));
+    g.setColour(on ? juce::Colour(0xff111111) : kText); g.setFont(juce::Font(font(13.f)));
     g.drawText(b.getButtonText(), b.getLocalBounds(), juce::Justification::centred);
 }
 
@@ -130,6 +131,7 @@ void FxLaf::positionComboBoxText(juce::ComboBox& box, juce::Label& label)
 
 FxEditor::FxEditor(catfx::FxBase& p) : AudioProcessorEditor(&p), proc(p), viz(p)
 {
+    catfx::theme::load(p.getName()); laf.apply();
     setLookAndFeel(&laf);
     addAndMakeVisible(content);
     for (auto& spec : p.knobSpecs)
@@ -141,7 +143,7 @@ FxEditor::FxEditor(catfx::FxBase& p) : AudioProcessorEditor(&p), proc(p), viz(p)
         k->s.setDoubleClickReturnValue(true, spec.def);
         k->l.setText(spec.name, juce::dontSendNotification);
         k->l.setJustificationType(juce::Justification::centred);
-        k->l.setFont(juce::FontOptions(11.f));
+        k->l.setFont(font(11.f));
         k->l.setColour(juce::Label::textColourId, kMuted);
         k->l.setInterceptsMouseClicks(false, false);
         k->tip = spec.tip;
@@ -157,7 +159,7 @@ FxEditor::FxEditor(catfx::FxBase& p) : AudioProcessorEditor(&p), proc(p), viz(p)
         c->isLimiter = spec.id == "safelim";
         c->isNasty = spec.id == "nasty";
         c->l.setText(spec.name, juce::dontSendNotification);
-        c->l.setFont(juce::FontOptions(11.f));
+        c->l.setFont(font(11.f));
         c->l.setColour(juce::Label::textColourId, kMuted);
         if (c->isToggle)
         {
@@ -235,10 +237,6 @@ FxEditor::FxEditor(catfx::FxBase& p) : AudioProcessorEditor(&p), proc(p), viz(p)
     gearBtn.onClick = [this] { showSettingsMenu(); };
     content.addAndMakeVisible(gearBtn);
     applyTips();
-    {   const auto nm = proc.getName();
-        logo = catui::makeFxLogo(nm.containsIgnoreCase("Crusher") ? "crusher" : nm.containsIgnoreCase("Fat") ? "fatcat" : nm.containsIgnoreCase("Spacer") ? "spacer"
-                               : nm.containsIgnoreCase("bass") ? "meowbass" : "meowximizer"); }
-
     // base size ("100 %"): header plus one row of equal panels (display, knob row, menu rows), like the mockups
     if (panelMode) { baseW = 1000; baseH = 10 + kHeader + 8 + (7 + 16 + kDisplay + 6 + kKnobRow + (maxRows ? 6 + maxRows * kRow : 0) + 8) + 12; }
     else { baseW = 800; baseH = 470; }
@@ -301,13 +299,24 @@ void FxEditor::showSettingsMenu()
     m.addItem(1, "Open GitHub page");
     m.addItem(2, "Open releases page");
     m.addItem(3, "Info bubbles", true, proc.tipsOn());
+    juce::PopupMenu looks; for (int i = 0; i < 3; ++i) looks.addItem(10 + i, catfx::theme::names[i], true, catfx::theme::index() == i);
+    m.addSubMenu("Colour look", looks);
     const juce::String url = "https://github.com/SpeakingColors/" + repo;
     m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&gearBtn), [this, url](int r)
     {
         if (r == 1) juce::URL(url).launchInDefaultBrowser();
         else if (r == 2) juce::URL(url + "/releases").launchInDefaultBrowser();
         else if (r == 3) { proc.setTipsOn(! proc.tipsOn()); tipsBtn.setToggleState(proc.tipsOn(), juce::dontSendNotification); applyTips(); }
+        else if (r >= 10 && r < 13) { catfx::theme::set(r - 10, proc.getName(), true); applyLook(); }
     });
+}
+
+void FxEditor::applyLook()
+{
+    laf.apply();
+    for (auto& k : knobs) k->l.setColour(juce::Label::textColourId, kMuted);
+    for (auto& c : combos) c->l.setColour(juce::Label::textColourId, kMuted);
+    sendLookAndFeelChange(); content.repaint(); repaint();
 }
 
 void FxEditor::applyTips()
@@ -332,9 +341,11 @@ void FxEditor::paintContent(juce::Graphics& g)
     const auto b = content.getLocalBounds();
     g.fillAll(kPlug);
     catui::drawWoodCheeks(g, b, kCheek);
-    if (logo) logo->drawWithin(g, juce::Rectangle<float>((float) (kCheek + kPad), 10.f, (float) kHeader, (float) kHeader), juce::RectanglePlacement::centred, 1.f);
-    g.setColour(kAmber); g.setFont(juce::Font(juce::FontOptions(18.f, juce::Font::bold)));
-    g.drawText(proc.getName(), kCheek + kPad + kHeader + 10, 10, 260, kHeader, juce::Justification::centredLeft);
+    drawBrandHead(g, juce::Rectangle<float>((float) (kCheek + kPad), 8.f, (float) kHeader + 4.f, (float) kHeader + 4.f));
+    g.setColour(catfx::theme::now().title); g.setFont(juce::Font(font(19.f, true)).withExtraKerningFactor(0.06f));
+    g.drawText(proc.getName().toUpperCase(), kCheek + kPad + kHeader + 14, 8, 260, 28, juce::Justification::centredLeft);
+    g.setColour(kAmber); g.setFont(juce::Font(font(9.5f)).withExtraKerningFactor(0.16f));
+    g.drawText("STUDIO 87", kCheek + kPad + kHeader + 14, 35, 200, 14, juce::Justification::centredLeft);
     if (panelMode)
     {
         for (auto& pn : panels)
@@ -342,7 +353,7 @@ void FxEditor::paintContent(juce::Graphics& g)
             const auto r = pn.box.toFloat();
             g.setColour(kPanel2); g.fillRoundedRectangle(r, 9.f);
             g.setColour(kLine); g.drawRoundedRectangle(r.reduced(0.5f), 9.f, 1.f);
-            g.setColour(catui::SodaPop::mistLilac()); g.setFont(juce::Font(juce::FontOptions(11.f, juce::Font::bold)).withExtraKerningFactor(0.1f));
+            g.setColour(catfx::theme::now().title); g.setFont(juce::Font(font(11.f, true)).withExtraKerningFactor(0.1f));
             g.drawText(pn.title.toUpperCase(), pn.box.getX() + 9, pn.box.getY() + 6, pn.box.getWidth() - 18, 14, juce::Justification::left);
         }
     }

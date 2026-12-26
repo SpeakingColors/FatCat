@@ -1,0 +1,5 @@
+The Studio 87 cat head (in the window, the icon, the pictures and the mockup) is original artwork by Studio 87.
+Copyright Studio 87, all rights reserved. It is not covered by the AGPL licence of the code.
+You may pass on unmodified copies of Fat Cat with it. If you publish a changed version, please replace the logo with your own.
+
+Files: packaging/icon/, src/common/BrandHead.h and the pictures in docs/ (the mockup included).

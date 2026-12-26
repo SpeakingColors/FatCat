@@ -19,7 +19,7 @@ Free, open source saturator for Linux, macOS and Windows (VST3 and standalone). 
 - Displays: saturation curve, tone (color and fuzz) with Hz and dB axes, particle stereo view, IN/OUT meters in dB.
 
 ## Status
-Early. Builds in CI; not tuned by ear yet.
+Released, with installers for Windows, macOS and Linux.
 
 ## Original design
 Original design and code. Not affiliated with any other saturator and contains nothing from one.
